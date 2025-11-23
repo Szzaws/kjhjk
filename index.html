@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام تقييم الطلاب</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(to bottom, #f0f5f3, #e8f0ea);
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #004d33;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+    }
+    #datetime {
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      font-size: 14px;
+      color: #fff;
+    }
+    main {
+      padding: 30px;
+      max-width: 1200px;
+      margin: auto;
+    }
+    input, select, button {
+      padding: 10px;
+      font-size: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin: 5px 0;
+    }
+    button {
+      background-color: #004d33;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #006644;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background-color: white;
+      box-shadow: 0 0 10px rgba(0,0,0,0.05);
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+      font-size: 14px;
+    }
+    th {
+      background-color: #004d33;
+      color: white;
+    }
+    .section {
+      background-color: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.05);
+    }
+    .center {
+      text-align: center;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📋 نظام تقييم الطلاب</h1>
+    <div id="datetime"></div>
+  </header>
+
+  <main>
+    <div class="section" id="teacherSection">
+      <label>اسم المعلم:</label>
+      <input type="text" id="teacherName" placeholder="أدخل اسمك هنا">
+      <button onclick="saveTeacherName()">حفظ الاسم</button>
+    </div>
+
+    <div class="section" id="classSection" style="display:none;">
+      <label for="classSelect">اختر الفصل:</label>
+      <select id="classSelect" onchange="loadStudents()">
+        <option value="">-- اختر الفصل --</option>
+        <option value="101">101</option>
+        <option value="102">102</option>
+        <option value="103">103</option>
+        <option value="104">104</option>
+        <option value="105">105</option>
+        <option value="201">201</option>
+        <option value="202">202</option>
+        <option value="203">203</option>
+        <option value="204">204</option>
+        <option value="205">205</option>
+        <option value="301">301</option>
+        <option value="302">302</option>
+        <option value="303">303</option>
+        <option value="304">304</option>
+        <option value="305">305</option>
+      </select>
+      <button onclick="resetTeacher()">🔄 تغيير المعلم</button>
+    </div>
+
+    <div class="section" id="searchSection" style="display:none;">
+      <label>🔍 بحث باسم الطالب:</label>
+      <input type="text" id="searchInput" oninput="filterStudents()" placeholder="اكتب اسم الطالب...">
+    </div>
+
+    <table id="studentsTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>الاسم</th>
+          <th>الهوية</th>
+          <th>المشاركة</th>
+          <th>الاختبار</th>
+          <th>الخصم</th>
+          <th>الزيادة</th>
+          <th>ملاحظة</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="center">
+      <button onclick="submitEvaluations()">💾 حفظ التقييمات</button>
+    </div>
+  </main>
+
+  <script>
+    const baseUrl = "https://script.google.com/macros/s/AKfycbzEjqI_SSWQibHy_a3rJbc6ov-iEUPfJBbLbPJqnos4ATewPmRyE9oyyyuisaiuqUudeQ/exec"; // ضع رابط Google Apps Script هنا
+
+    function updateClock() {
+      const now = new Date();
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const dateStr = now.toLocaleDateString('ar-SA', options);
+      const timeStr = now.toLocaleTimeString('ar-SA');
+      document.getElementById("datetime").innerText = `${dateStr} - ${timeStr}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function saveTeacherName() {
+      const name = document.getElementById("teacherName").value.trim();
+      if (!name) return alert("يرجى إدخال اسم المعلم");
+      localStorage.setItem("teacherName", name);
+      document.getElementById("teacherSection").style.display = "none";
+      document.getElementById("classSection").style.display = "block";
+    }
+
+    function resetTeacher() {
+      localStorage.removeItem("teacherName");
+      location.reload();
+    }
+
+    function loadTeacherName() {
+      const name = localStorage.getItem("teacherName");
+      if (name) {
+        document.getElementById("teacherName").value = name;
+        document.getElementById("teacherSection").style.display = "none";
+        document.getElementById("classSection").style.display = "block";
+      }
+    }
+
+    function loadStudents() {
+      const selectedClass = document.getElementById("classSelect").value;
+      if (!selectedClass) return;
+
+      fetch(`${baseUrl}?class=${selectedClass}`)
+        .then(res => res.json())
+        .then(data => {
+          const tbody = document.querySelector("#studentsTable tbody");
+          tbody.innerHTML = "";
+          const filtered = data.filter((row, i) => i > 0 && row[6].toString().trim() === selectedClass);
+
+          if (filtered.length === 0) {
+            alert("لا يوجد طلاب في هذا الفصل");
+            document.getElementById("studentsTable").style.display = "none";
+            return;
+          }
+
+          filtered.forEach(row => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td>${row[1]}</td>
+              <td>${row[4]}</td>
+              <td><input type="number" data-code="${row[0]}" data-field="participation" value="${row[9] || ''}" style="width:60px;"></td>
+              <td><input type="number" data-code="${row[0]}" data-field="exam" value="${row[10] || ''}" style="width:60px;"></td>
+              <td><input type="number" data-code="${row[0]}" data-field="deduction" value="${row[11] || ''}" style="width:60px;"></td>
+              <td><input type="number" data-code="${row[0]}" data-field="bonus" value="${row[12] || ''}" style="width:60px;"></td>
+              <td><input type="text" data-code="${row[0]}" data-field="note" value="${row[13] || ''}" style="width:100%;"></td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          document.getElementById("studentsTable").style.display = "table";
+          document.getElementById("searchSection").style.display = "block";
+        });
+    }
+
+    function filterStudents() {
+      const input = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rows = document.querySelectorAll("#studentsTable tbody tr");
+
+      rows.forEach(row => {
+        const name = row.cells[0].textContent.toLowerCase();
+        row.style.display = name.includes(input) ? "" : "none";
+      });
+    }
+
+    function submitEvaluations() {
+      const teacher = localStorage.getItem("teacherName");
+      if (!teacher) return alert("يرجى إدخال اسم المعلم أولاً");
+
+      const inputs = document.querySelectorAll('input[data-code]');
+      const grouped = {};
+
+      inputs.forEach(input => {
+        const code = input.getAttribute("data-code");
+        const field = input.getAttribute("data-field");
+        const value = input.value;
+
+        if (!grouped[code]) grouped[code] = {};
+        grouped[code][field] = value;
+      });
+
+      Object.keys(grouped).forEach(code => {
+        const data = new URLSearchParams({
+          action: "evaluate",
+          code,
+          teacher,
+          participation: grouped[code].participation || "",
+          exam: grouped[code].exam || "",
+          deduction: grouped[code].deduction || "",
+          bonus: grouped[code].bonus || "",
+          note: grouped[code].note || ""
+        });
+
+        fetch(baseUrl, {
+          method: "POST",
+          body: data
+        });
+      });
+
+      alert("✅ تم حفظ التقييمات بنجاح باسم المعلم: " + teacher);
+    }
+
+    window.onload = loadTeacherName;
+  </script>
+</body>
+</html>
